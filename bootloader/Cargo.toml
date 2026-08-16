@@ -1,0 +1,8 @@
+[package]
+name = "bootloader"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+utf16_literal = "0.2.1"
+boot_info = { path = "../boot_info" }

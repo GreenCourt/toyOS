@@ -1,0 +1,37 @@
+#!/bin/bash
+set -e
+[ -n "$(docker image ls -q osdev)" ] || \
+docker build -t osdev --build-arg USER_ID=$(id -u) --build-arg GROUP_ID=$(id -g) - << 'EOF' || exit $? 
+FROM rust:1.97.1-trixie
+
+ARG USER_ID=1000
+ARG GROUP_ID=1000
+RUN useradd -u $USER_ID -o -m me && groupmod -o -g $GROUP_ID me
+
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y \
+    qemu-system-x86 ovmf \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+User me
+EOF
+
+[ -t 0 -a -t 1 ] && TTY=-t || TTY=
+size=`stty size 2>/dev/null` || size=
+exec docker container run \
+--rm \
+--init \
+-i $TTY \
+-e COLUMNS="${size##* }" -e LINES="${size%% *}" \
+--net=host \
+--log-driver=none \
+--detach-keys "ctrl-_,ctrl-_,ctrl-_,ctrl-_,ctrl-_" \
+--mount type=bind,src="$PWD",dst="$PWD" \
+--mount type=volume,src=osdev_rustup,dst=/usr/local/rustup \
+--mount type=volume,src=osdev_cargo,dst=/usr/local/cargo \
+-w "$PWD" \
+-e TZ=Asia/Tokyo \
+-e SHELL=/bin/bash \
+-e LANG=C.UTF-8 \
+osdev \
+$*
