@@ -1,15 +1,17 @@
 #![no_std]
 #![no_main]
+pub mod font8x8;
+mod frame_buffer;
+mod serial_port;
+
 use boot_info::{BootInfo, FrameBufferInfo, MemoryMap};
 use core::arch::asm;
 use core::fmt::Write;
 use core::panic::PanicInfo;
 use core::writeln;
 
-mod frame_buffer;
 use frame_buffer::FrameBuffer;
 
-mod serial_port;
 use serial_port::SerialPort;
 
 #[panic_handler]
@@ -75,21 +77,9 @@ extern "sysv64" fn _start(boot_info: *const BootInfo) -> ! {
 
     write_frame_buffer_info(&mut serial, &boot_info.frame_buffer);
 
-    // fill frame buffer
     let frame_buffer = FrameBuffer::new(&boot_info.frame_buffer);
-    for y in 0..frame_buffer.height {
-        for x in 0..frame_buffer.width {
-            frame_buffer.write_pixel(
-                x,
-                y,
-                if x < frame_buffer.width / 2 {
-                    0x00aa00
-                } else {
-                    0x000aa
-                },
-            );
-        }
-    }
+    frame_buffer.clear();
+    frame_buffer.write_str(100, 100, "hello world!");
 
     loop {
         unsafe {
