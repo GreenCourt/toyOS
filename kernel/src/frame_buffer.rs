@@ -42,8 +42,8 @@ impl FrameBuffer {
     }
 
     pub fn write_rect(&self, left: u32, right: u32, top: u32, bottom: u32, val: u32) {
-        for x in left..=right {
-            for y in top..=bottom {
+        for y in top..=bottom {
+            for x in left..=right {
                 unsafe {
                     *self.xy2addr(x, y) = val;
                 }
@@ -72,9 +72,30 @@ impl FrameBuffer {
         }
     }
 
-    pub fn write_str(&self, x: u32, y: u32, s: &str) {
+    pub fn _write_str(&self, x: u32, y: u32, s: &str) {
         for (i, c) in s.chars().enumerate() {
             self.write_char(x + i as u32 * FONT_SIZE, y, c);
         }
+    }
+
+    /// Shifts the region [top_y, bottom_y) up by dy pixels.
+    /// The bottom dy rows left empty are cleared.
+    pub fn scroll_up(&self, top_y: u32, bottom_y: u32, dy: u32) {
+        if dy == 0 || bottom_y <= top_y + dy {
+            return;
+        }
+
+        let width = self.width as usize;
+        let move_rows = (bottom_y - top_y - dy) as usize;
+
+        let src = self.xy2addr(0, top_y + dy);
+        let dst = self.xy2addr(0, top_y);
+
+        unsafe {
+            core::ptr::copy(src, dst, move_rows * width);
+        }
+
+        // clear the gap left at the bottom (dy rows).
+        self.write_rect(0, self.width - 1, bottom_y - dy, bottom_y - 1, 0);
     }
 }

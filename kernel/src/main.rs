@@ -1,5 +1,6 @@
 #![no_std]
 #![no_main]
+mod console;
 pub mod font8x8;
 mod frame_buffer;
 mod serial_port;
@@ -10,6 +11,7 @@ use core::fmt::Write;
 use core::panic::PanicInfo;
 use core::writeln;
 
+use console::Console;
 use frame_buffer::FrameBuffer;
 
 use serial_port::SerialPort;
@@ -77,9 +79,16 @@ extern "sysv64" fn _start(boot_info: *const BootInfo) -> ! {
 
     write_frame_buffer_info(&mut serial, &boot_info.frame_buffer);
 
-    let frame_buffer = FrameBuffer::new(&boot_info.frame_buffer);
-    frame_buffer.clear();
-    frame_buffer.write_str(100, 100, "hello world!");
+    let mut console = Console::new(FrameBuffer::new(&boot_info.frame_buffer));
+
+    for i in 0..50 {
+        writeln!(console, "hi! {}", i).unwrap();
+    }
+
+    for i in 0..200 {
+        write!(console, "{}_", i).unwrap();
+    }
+    writeln!(console).unwrap();
 
     loop {
         unsafe {
